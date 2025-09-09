@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <base target="_top">
+    <?!= include('stylesheet'); ?>
+    <?!= include('javascript'); ?>
+    <?!= include('javascriptCSV'); ?>
+    <?!= includeAccessHeader(); ?>
+    <!--<script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>-->
+    <!--<link rel="stylesheet" href="https://ajax.googleapis.com/ajax/libs/jqueryui/1.14.0/themes/smoothness/jquery-ui.css">
+    <script src="https://ajax.googleapis.com/ajax/libs/jqueryui/1.14.0/jquery-ui.min.js"></script>-->
+    <!-- Embed the font for Passwords-->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inconsolata:wght@200..900&display=swap" rel="stylesheet">
+  </head>
+  <body onload="onBodyLoad();"><div class="ectoolsContent">
+    <div id="header">
+      <h1 class="headerTitle"><div class="headerText">Apple Device Status</div></h1>
+      <div id="getInfo">
+        <div id="getInfoMobileDevice">
+          <form onsubmit="event.preventDefault(); checkMobileDeviceStatus();">
+            <span class="getInfoType">Get information about an iPad:</span>
+            &nbsp;&nbsp;&nbsp;
+            <label for="start">Barcode or Serial Number:</label>
+            <input type="text" id="mobileDeviceSerialNumber" class="codeText" required>
+            <input type="submit" value="Check Status" />
+          </form>
+        </div>
+        <div id="getInfoComputer">
+          <form onsubmit="event.preventDefault(); checkComputerStatus();">
+            <span class="getInfoType">Get information about a Mac:</span>
+            &nbsp;&nbsp;&nbsp;
+            <label for="start">Barcode or Serial Number:</label>
+            <input type="text" id="computerSerialNumber" class="codeText" required>
+            <input type="submit" value="Check Status">
+          </form>
+        </div>
+        <div id="getInfoSite">
+          <form onsubmit="event.preventDefault(); checkSite();">
+            <span class="getInfoType">Get information by Site:</span>
+            &nbsp;&nbsp;&nbsp;
+            <label for="siteType">Device Type:</label>
+            <select name="siteType" id="siteType">
+              <option value="iPad">iPad</option>
+              <option value="Mac">Mac</option>
+            </select>
+            &nbsp;&nbsp;&nbsp;
+            <label for="siteName">Enrolling User's Site:</label>
+            <select name="siteName" id="siteName">
+              <option value="Site_1">Site 1</option>
+              <option value="Site_2">Site 2</option>
+              <option value="Site_3">Site 3</option>
+            </select>
+            <input type="submit" value="Generate Report" />
+          </form>
+        </div>
+        <div id="getInfoStatus">
+          <span class="getInfoType" id="getInfoType">Status:</span><span id="resultStatus"></span><span id="resultUser"></span><img alt="" width="12px" height="12px" id="getInfoLoading" src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjQiIGhlaWdodD0iMjQiIHZpZXdCb3g9IjAgMCAyNCAyNCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48c3R5bGU+LnNwaW5uZXJfUDdzQ3t0cmFuc2Zvcm0tb3JpZ2luOmNlbnRlcjthbmltYXRpb246c3Bpbm5lcl9zdnYyIC43NXMgaW5maW5pdGUgbGluZWFyfUBrZXlmcmFtZXMgc3Bpbm5lcl9zdnYyezEwMCV7dHJhbnNmb3JtOnJvdGF0ZSgzNjBkZWcpfX08L3N0eWxlPjxwYXRoIGQ9Ik0xMC4xNCwxLjE2YTExLDExLDAsMCwwLTksOC45MkExLjU5LDEuNTksMCwwLDAsMi40NiwxMiwxLjUyLDEuNTIsMCwwLDAsNC4xMSwxMC43YTgsOCwwLDAsMSw2LjY2LTYuNjFBMS40MiwxLjQyLDAsMCwwLDEyLDIuNjloMEExLjU3LDEuNTcsMCwwLDAsMTAuMTQsMS4xNloiIGNsYXNzPSJzcGlubmVyX1A3c0MiLz48L3N2Zz4=" />
+        </div>
+      </div>
+    </div>
+
+    <div class="singleDevice">
+      <div id="mobileDeviceResult" style="display: none;">
+        <table id="mobileDeviceResultTable"><thead><tr><td colspan="2">Mobile Device Summary</td></tr><thead>
+          <tbody>
+            <tr><td>JAMF ID</td><td id="mobileDevice.mobileDeviceId" class="codeText"></td></tr>
+            <tr><td>AssetID</td><td id="mobileDevice.general.assetTag" class="codeText"></td></tr>
+            <tr><td>Serial #</td><td id="mobileDevice.hardware.serialNumber" class="codeText"></td></tr>
+            <tr><td>Name</td><td id="mobileDevice.general.displayName" class="codeText"></td></tr>
+            <tr><td>Actions:</td><td id="mobileDevice.actions"></td></tr>
+            <tr><td>Groups (Member):<br><span style="font-size: .7em">This device IS a member of:</span></td><td id="mobileDevice.groupsIS"></td></tr>
+            <tr><td>Groups (NOT a Member):<br><span style="font-size: .7em">This device IS NOT a member of:</span></td><td id="mobileDevice.groupsISNOT"></td></tr>
+            <tr><td>Model</td><td id="mobileDevice.hardware.model"></td></tr>
+            <tr><td>osVersion</td><td id="mobileDevice.general.osVersion"></td></tr>
+            <tr><td>Last Inventory Date</td><td id="mobileDevice.general.lastInventoryUpdateDate"></td></tr>
+            <tr><td>ASSET Site</td><td id="mobileDevice.general.extensionAttributes.assetSite"></tr>
+            <tr><td>Enrolling Username</td><td id="mobileDevice.userAndLocation.username"></td></tr>
+            <tr><td>Enrolling Username (Short)</td><td id="mobileDevice.userAndLocation.phoneNumber"></td></tr>
+            <tr><td>Enrolling Name</td><td id="mobileDevice.userAndLocation.realName"></td></tr>
+            <tr><td>Enrolling Room</td><td id="mobileDevice.userAndLocation.room"></td></tr>
+            <tr><td>Enrolling Position</td><td id="mobileDevice.userAndLocation.position"></td></tr>
+            <tr><td>Enrollment Date</td><td id="mobileDevice.general.lastEnrolledDate"></td></tr>
+            <tr><td>Is Managed</td><td id="mobileDevice.general.managed"></td></tr>
+            <tr><td>Is Supervised</td><td id="mobileDevice.general.supervised"></td></tr>
+            <tr><td>Is DDM Enabled</td><td id="mobileDevice.general.declarativeDeviceManagementEnabled"></td></tr>
+            <tr><td>IP Address</td><td id="mobileDevice.general.ipAddress"></td></tr>
+            <tr><td>MDM Profile Expiration Date</td><td id="mobileDevice.general.mdmProfileExpirationDate"></td></tr>
+            <tr><td>WiFi MAC Address</td><td id="mobileDevice.hardware.wifiMacAddress"></td></tr>
+            <tr><td>Used Space %</td><td id="mobileDevice.hardware.usedSpacePercentage"></td></tr>
+            <tr><td>Battery Level</td><td id="mobileDevice.hardware.batteryLevel"></td></tr>
+            <tr><td>Passcode Compliant?</td><td id="mobileDevice.security.passcodeCompliant"></td></tr>
+            <tr><td>Data Protected?</td><td id="mobileDevice.security.dataProtected"></td></tr>
+            <tr><td>Jailbreak Detected?</td><td id="mobileDevice.security.jailBreakDetected"></td></tr>
+            <tr><td>Lost Mode Enabled</td><td id="mobileDevice.security.lostModeEnabled"></td></tr>
+            <tr><td colspan=2><span class="note">Software Update Status is delayed 5-10 minutes</span></td></tr>
+            <tr><td>Software Update (Status):</td><td id="mobileDevice.softwareUpdate.status"></td></tr>
+            <tr><td>Software Update (productKey):</td><td id="mobileDevice.softwareUpdate.productKey"></td></tr>
+            <tr><td>Software Update (Last Update):</td><td id="mobileDevice.softwareUpdate.updated"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="computerResult" style="display: none;">
+        <table id="computerResultTable"><thead><tr><td colspan="2">Computer Summary</td></tr><thead>
+          <tbody>
+            <tr><td>JAMF ID</td><td id="computer.id" class="codeText"></td></tr>
+            <tr><td>AssetID</td><td id="computer.general.assetTag" class="codeText"></td></tr>
+            <tr><td>Serial #</td><td id="computer.hardware.serialNumber" class="codeText"></td></tr>
+            <tr><td>Name</td><td id="computer.general.name" class="codeText"></td></tr>
+            <tr><td>Actions:</td><td id="computer.actions"></td>
+            <tr><td>Model</td><td id="computer.hardware.model"></td></tr>
+            <tr><td>osVersion</td><td id="computer.operatingSystem.version"></td></tr>
+            <tr><td>Report Date</td><td id="computer.general.reportDate"></td></tr>
+            <tr><td>Last Contact Time</td><td id="computer.general.lastContactTime"></td></tr>
+            <tr><td>ASSET Site</td><td id="computer.general.extensionAttributes.assetSite"></tr>
+            <tr><td>Enrolling Username</td><td id="computer.userAndLocation.username"></td></tr>
+            <tr><td>Enrolling Username (Short)</td><td id="computer.userAndLocation.phone"></td></tr>
+            <tr><td>Enrolling Name</td><td id="computer.userAndLocation.realname"></td></tr>
+            <tr><td>Enrolling Room</td><td id="computer.userAndLocation.room"></td></tr>
+            <tr><td>Enrolling Position</td><td id="computer.userAndLocation.position"></td></tr>
+            <tr><td>Enrollment Date</td><td id="computer.general.lastEnrolledDate"></td></tr>
+            <tr><td>Is Managed</td><td id="computer.general.remoteManagement.managed"></td></tr>
+            <tr><td>Is Supervised</td><td id="computer.general.supervised"></td></tr>
+            <tr><td>Is DDM Enabled</td><td id="computer.general.declarativeDeviceManagementEnabled"></td></tr>
+            <tr><td>Last IP Address</td><td id="computer.general.lastIpAddress"></td></tr>
+            <tr><td>Last Reported IP Address</td><td id="computer.general.lastReportedIp"></td></tr>
+            <tr><td>MDM Profile Expiration Date</td><td id="computer.general.mdmProfileExpiration"></td></tr>
+            <tr><td>MAC Address</td><td id="computer.hardware.macAddress"></td></tr>
+            <tr><td>Bootstrap Token Escrowed</td><td id="computer.security.bootstrapTokenEscrowedStatus"></td></tr>
+            <tr><td colspan=2><span class="note">Software Update Status is delayed 5-10 minutes</span></td></tr>
+            <tr><td>Software Update (Status)</td><td id="computer.softwareUpdate.status"></td></tr>
+            <tr><td>Software Update (productKey)</td><td id="computer.softwareUpdate.productKey"></td></tr>
+            <tr><td>Software Update (Last Update)</td><td id="computer.softwareUpdate.updated"></td></tr>
+            <tr><td>Local User Accounts</td><td id="computer.localuseraccounts"></tr>
+            <tr><td>Used Space %</td><td id="computer.storage.usedSpace"></tr>
+            <tr><td>Filevault Status</td><td id="computer.diskEncryption.bootPartitionEncryptionDetails"></tr>
+            <tr><td>Filevault Recovery Key</td><td id="computer.diskEncryption.individualRecoveryKeyValidityStatus"></tr>
+            <tr><td>Jamf Connect - Login Screen Enabled</td><td id="computer.extensionAttributes.jamfConnectLoginScreenEnabled"></tr>
+            <tr><td>Jamf Connect - DisplayName</td><td id="computer.extensionAttributes.jamfConnectDisplayName"></tr>
+            <tr><td>Lightspeed - Agent Check</td><td id="computer.extensionAttributes.lightspeedAgentCheck"></tr>
+            <tr><td>Lightspeed - Filter Version</td><td id="computer.extensionAttributes.lightspeedFilterVersion"></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div id="logHistory" style="display: none;">
+        <table id="logHistoryTable"><thead><tr><td colspan="4">Device Action Log:</td></tr><tr><td>Timestamp</td><td>Severity</td><td>Message</td><td>User</td><thead>
+          <tbody id="logHistoryTableBody">
+          </tbody>
+        </table>
+      </div>
+
+      <div class="multipleDevices">
+        <div id="multipleMobileDevicesResult" style="display: none;">
+          <table id="multipleMobileDevicesResultTable">
+          </table>
+          <button type="button" onclick="saveAsCSV(siteData);">Download Site Data (CSV)</button>
+        </div>
+        <div id="multipleComputersResult" style="display: none;">
+          <table id="multipleComputersResultTable">
+          </table>
+          <button type="button" onclick="saveAsCSV(siteData);">Download Site Data (CSV)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="footer">
+    <div class="footerHelpLink"><a target="_blank" href="https://sites.google.com/your_domain/ectools/help">Get Help</a><small><span class="account-info" id="accountEmail">Loading...</span></small></div>
+    
+  </div>
+
+  <dialog id="computerFileVaultDialog">
+    <button id="computerFileVaultDialogButtonClose" class="dialogButtonClose" onclick="document.getElementById('computerFileVaultDialog').close();">X</button>
+    <h3>FileVault Recovery Key</h3>
+    <span id="computerFileVaultDialogSerialLabel">Serial Number:</span> <span id="computerFileVaultDialogSerialValue"></span>
+    <div id="computerFileVaultDialogConfirm"><!--This block is always set by Javascript--></div>
+    <div id="computerFileVaultDialogResult"><!--This block is always set by Javascript--></div>
+  </dialog>
+
+  <dialog id="computerLAPSDialog">
+    <button id="computerLAPSDialogButtonClose" class="dialogButtonClose" onclick="document.getElementById('computerLAPSDialog').close();">X</button>
+    <h3>LAPS Password</h3>
+    <span id="computerLAPSDialogSerialLabel">Serial Number:</span> <span id="computerLAPSDialogSerialValue"></span>
+    <div id="computerLAPSDialogConfirm"><!--This block is always set by Javascript--></div>
+    <div id="computerLAPSDialogResult"><!--This block is always set by Javascript--></div>
+  </dialog>
+
+  <dialog id="computerRedeployJAMFDialog">
+    <button id="computerRedeployJAMFDialogButtonClose" class="dialogButtonClose" onclick="document.getElementById('computerRedeployJAMFDialog').close();">X</button>
+    <h3>Redeploy JAMF Framework</h3>
+    <span id="computerRedeployJAMFDialogSerialLabel">Serial Number:</span> <span id="computerRedeployJAMFDialogSerialValue"></span>
+    <div id="computerRedeployJAMFDialogConfirm"><!--This block is always set by Javascript--></div>
+    <div id="computerRedeployJAMFDialogResult"><!--This block is always set by Javascript--></div>
+  </dialog>
+
+  <dialog id="softwareUpdateDialog">
+    <button id="softwareUpdateDialogButtonClose" class="dialogButtonClose" onclick="document.getElementById('softwareUpdateDialog').close();">X</button>
+    <h3>Software Update Command</h3>
+    <span id="softwareUpdateDialogSerialLabel">Serial Number:</span> <span id="softwareUpdateDialogSerialValue"></span>
+    <div id="softwareUpdateDialogConfirm"><!--This block is always set by Javascript--></div>
+    <div id="softwareUpdateDialogResult"><!--This block is always set by Javascript--></div>
+  </dialog>
+
+  <dialog id="mobileDeviceClearPasscodeDialog">
+    <button id="mobileDeviceClearPasscodeDialogButtonClose" class="dialogButtonClose" onclick="document.getElementById('mobileDeviceClearPasscodeDialog').close();">X</button>
+    <h3>Clear Passcode</h3>
+    <span id="mobileDeviceClearPasscodeDialogSerialLabel">Serial Number:</span> <span id="mobileDeviceClearPasscodeDialogSerialValue"></span>
+    <div id="mobileDeviceClearPasscodeDialogConfirm"><!--This block is always set by Javascript--></div>
+    <div id="mobileDeviceClearPasscodeDialogResult"><!--This block is always set by Javascript--></div>
+  </dialog>
+
+  <dialog id="mobileDeviceGroupDialog">
+    <button id="mobileDeviceGroupDialogButtonClose" class="dialogButtonClose" onclick="document.getElementById('mobileDeviceGroupDialog').close();">X</button>
+    <h3>Update Mobile Device Group</h3>
+    <span id="mobileDeviceGroupDialogSerialLabel">Serial Number:</span> <span id="mobileDeviceGroupDialogSerialValue"></span><br>
+    <span id="mobileDeviceGroupDialogGroupLabel">Group:</span> <span id="mobileDeviceGroupDialogGroupValue"></span><br>
+    <span id="mobileDeviceGroupDialogActionLabel">Action:</span> <span id="mobileDeviceGroupDialogActionValue"></span>
+    <div id="mobileDeviceGroupDialogConfirm"><!--This block is always set by Javascript--></div>
+    <div id="mobileDeviceGroupDialogResult"><!--This block is always set by Javascript--></div>
+  </dialog>
+</body>
+</html>

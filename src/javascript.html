@@ -1,0 +1,1185 @@
+<script>
+  let tempValue = {};
+  let tempValue1 = "123";
+
+  let siteData = [];
+  
+  function onBodyLoad() {
+    
+    if (developerDefaults) {
+      //document.getElementById('getInfoType').textContent = "(EC) Status:";
+      document.getElementById('mobileDeviceSerialNumber').value = 'CQKL959999';
+      document.getElementById('computerSerialNumber').value = 'FC27GC9999';
+      document.getElementById('siteName').value = 'Site_3';
+    }
+    
+    document.getElementById('accountEmail').innerHTML = '<br><br><strong>Account:</strong><br />' + activeUser + '<br>';
+
+    let statusUpdate = "";
+    if (accessGlobal) {
+      //statusUpdate += "*Global* ";
+      document.getElementById('accountEmail').innerHTML += "<br><strong>Global Permission</strong>";
+    }
+    if (accessEC) {
+      //statusUpdate += "*EC* ";
+      document.getElementById('accountEmail').innerHTML += "<br><strong>EC Permission</strong>";
+    }
+    if (accessFS) {
+      //statusUpdate += "*FS* ";
+      document.getElementById('accountEmail').innerHTML += "<br><strong>FS Permission</strong>";
+    }
+    if (accessSite) {
+      //statusUpdate += "*Site* ";
+      document.getElementById('accountEmail').innerHTML += '<br><strong>Site Permissions:</strong><br>' + accessSiteValues.replace(/,/g,'<br>');
+    }
+    //statusUpdate = "test";
+    //document.getElementById('getInfoType').textContent = statusUpdate + " " + document.getElementById('getInfoType').textContent;
+  }
+
+  function checkMobileDeviceStatus() {
+    resetMobileDeviceResult();
+    resetComputerResult();
+    disableGetInfoForm();
+
+    var serialNumber = document.getElementById('mobileDeviceSerialNumber').value;
+    document.getElementById('resultStatus').textContent = "Getting status of Mobile Device "+serialNumber+"...";
+    google.script.run.withSuccessHandler(updateMobileDeviceResult).withFailureHandler(errorResult).apiCheckMobileDeviceStatus(serialNumber);
+  }
+
+  function setAndCheckMobileDeviceStatus(strInput) {
+    document.getElementById('mobileDeviceSerialNumber').value = strInput;
+    checkMobileDeviceStatus()
+  }
+
+  function checkComputerStatus() {
+    resetMobileDeviceResult();
+    resetComputerResult();
+    disableGetInfoForm();
+
+    var serialNumber = document.getElementById('computerSerialNumber').value;
+    document.getElementById('resultStatus').textContent = "Getting status of Computer "+serialNumber+"...";
+    google.script.run.withSuccessHandler(updateComputerResult).withFailureHandler(errorResult).apiCheckComputerStatus(serialNumber);
+  }
+
+  function setAndCheckComputerStatus(strInput) {
+    document.getElementById('computerSerialNumber').value = strInput;
+    checkComputerStatus();
+  }
+
+  function checkSite() {
+    resetSiteResult();
+    disableGetInfoForm();
+
+    var siteName = document.getElementById('siteName').value;
+    var siteReportType = document.getElementById('siteType').value;
+    
+    switch(siteReportType) {
+      case 'iPad':
+        document.getElementById('resultStatus').textContent = "Generating iPad Report for "+siteName+"...";
+        google.script.run.withSuccessHandler(updateSiteMobileDeviceResult).withFailureHandler(errorResult).apiSiteMobileDeviceReport(siteName);
+        break;
+      case 'Mac':
+        document.getElementById('resultStatus').textContent = "Generating Mac Report for "+siteName+"...";
+        google.script.run.withSuccessHandler(updateSiteComputerResult).withFailureHandler(errorResult).apiSiteComputerReport(siteName);
+        break;
+      default:
+        console.log("Invalid Type Selection for Site Report");
+    } 
+    
+  }
+
+  function errorResult(result) {
+    console.log(result);
+    enableGetInfoForm();
+    document.getElementById('resultStatus').textContent = "Error getting device status...";
+  }
+
+  function populateCellId(inputKey, inputData){
+    if (accessEC) {
+      switch(inputKey){
+        case 'mobileDevice.mobileDeviceId':
+          populateCellStringHTML(inputKey, '<a href="'+JAMF_PRO_URL+'/mobileDevices.html?id='+inputData+'" target="_blank">'+inputData+'</a>');
+          break;
+        case 'computer.id':
+          populateCellStringHTML(inputKey, '<a href="'+JAMF_PRO_URL+'/computers.html?id='+inputData+'" target="_blank">'+inputData+'</a>');
+          break;
+      }  
+    } else {
+      populateCellString(inputKey, inputData);
+    }
+  }
+
+  function populateCellString(inputKey, inputData) {
+    document.getElementById(inputKey).textContent = inputData;
+  }
+  function populateCellStringHTML(inputKey, inputData) {
+    document.getElementById(inputKey).innerHTML = inputData;
+  }
+
+  function getLeadingZeros2String(inputString) {
+    if (inputString < 10) {
+      inputString = "0" + inputString;
+    }
+    return inputString;
+  }
+  function getCSVFormattedDate(inputString) {
+    //https://www.w3schools.com/jsref/jsref_obj_date.asp
+    var dateTime = new Date(inputString);
+    var output = dateTime.getFullYear()+"-"+getLeadingZeros2String(dateTime.getMonth()+1)+"-"+getLeadingZeros2String(dateTime.getDate())+" "+getLeadingZeros2String(dateTime.getHours())+":"+getLeadingZeros2String(dateTime.getMinutes())+":"+getLeadingZeros2String(dateTime.getSeconds());
+    return output;
+  }
+
+  function updateStatusUser(inputRequesterInfo) {
+    document.getElementById('resultUser').textContent = "Requested by: "+inputRequesterInfo.activeAdminUser;
+  }
+
+  function updateMobileDeviceResult(result) {
+    console.log(result);
+    enableGetInfoForm();
+    if (result.deviceInfo.totalCount == 0){
+      document.getElementById('resultStatus').textContent = "Zero results found";
+      updateStatusUser(result.requesterInfo);
+      return null;
+    }
+    document.getElementById('resultStatus').innerHTML = "Found "+result.deviceInfo.totalCount+" device(s).  Showing First Result. ";
+    updateStatusUser(result.requesterInfo);
+
+    populateCellId('mobileDevice.mobileDeviceId', result.deviceInfo.results[0].mobileDeviceId);
+    populateCellString('mobileDevice.general.assetTag', result.deviceInfo.results[0].general.assetTag);
+    populateCellString('mobileDevice.hardware.serialNumber', result.deviceInfo.results[0].hardware.serialNumber);
+    populateCellString('mobileDevice.general.displayName', result.deviceInfo.results[0].general.displayName);
+    populateCellString('mobileDevice.hardware.model', result.deviceInfo.results[0].hardware.model);
+    populateCellString('mobileDevice.general.osVersion', result.deviceInfo.results[0].general.osVersion);
+    populateCellString('mobileDevice.general.lastInventoryUpdateDate', (new Date(result.deviceInfo.results[0].general.lastInventoryUpdateDate)).toLocaleString());
+    populateCellString('mobileDevice.general.extensionAttributes.assetSite', result.deviceInfo.results[0].general.extensionAttributes?.find(obj => { return obj.name === "ASSET - Site"})?.value[0]);
+    populateCellString('mobileDevice.userAndLocation.username', result.deviceInfo.results[0].userAndLocation.username);
+    populateCellString('mobileDevice.userAndLocation.phoneNumber', result.deviceInfo.results[0].userAndLocation.phoneNumber);
+    populateCellString('mobileDevice.userAndLocation.realName', result.deviceInfo.results[0].userAndLocation.realName);
+    populateCellString('mobileDevice.userAndLocation.room', result.deviceInfo.results[0].userAndLocation.room);
+    populateCellString('mobileDevice.userAndLocation.position', result.deviceInfo.results[0].userAndLocation.position);
+    populateCellString('mobileDevice.general.lastEnrolledDate', (new Date(result.deviceInfo.results[0].general.lastEnrolledDate)).toLocaleString());
+    populateCellString('mobileDevice.general.managed', result.deviceInfo.results[0].general.managed);
+    populateCellString('mobileDevice.general.supervised', result.deviceInfo.results[0].general.supervised);
+    populateCellString('mobileDevice.general.declarativeDeviceManagementEnabled', result.deviceInfo.results[0].general.declarativeDeviceManagementEnabled);
+    populateCellString('mobileDevice.general.ipAddress', result.deviceInfo.results[0].general.ipAddress);
+    populateCellString('mobileDevice.general.mdmProfileExpirationDate', (new Date(result.deviceInfo.results[0].general.mdmProfileExpirationDate)).toLocaleString());
+    populateCellString('mobileDevice.hardware.wifiMacAddress', result.deviceInfo.results[0].hardware.wifiMacAddress);
+    populateCellString('mobileDevice.hardware.usedSpacePercentage', result.deviceInfo.results[0].hardware.usedSpacePercentage);
+    populateCellString('mobileDevice.hardware.batteryLevel', result.deviceInfo.results[0].hardware.batteryLevel);
+    populateCellString('mobileDevice.security.passcodeCompliant', result.deviceInfo.results[0].security.passcodeCompliant);
+    populateCellString('mobileDevice.security.dataProtected', result.deviceInfo.results[0].security.dataProtected);
+    populateCellString('mobileDevice.security.jailBreakDetected', result.deviceInfo.results[0].security.jailBreakDetected);
+    populateCellString('mobileDevice.security.lostModeEnabled', result.deviceInfo.results[0].security.lostModeEnabled);
+
+    if (result.deviceSoftwareUpdates.totalCount > 0) {
+      populateCellString('mobileDevice.softwareUpdate.status', result.deviceSoftwareUpdates.results[result.deviceSoftwareUpdates.totalCount-1].status);
+      populateCellString('mobileDevice.softwareUpdate.productKey', result.deviceSoftwareUpdates.results[result.deviceSoftwareUpdates.totalCount-1].productKey);
+      populateCellString('mobileDevice.softwareUpdate.updated', result.deviceSoftwareUpdates.results[result.deviceSoftwareUpdates.totalCount-1].updated);
+    }
+
+    ///check to see if the device belongs to the requester
+    let adminIsEnrollingUser = false;
+    console.log(result.requesterInfo.activeAdminUser);
+    if (result.requesterInfo.activeAdminUser.includes("-")) {
+      console.log("Requester account IS an admin");
+      let splitUsername = result.requesterInfo.activeAdminUser.split("-");
+      let standardAccount = splitUsername[0] + "@fcps.edu";
+      console.log("Standard Username is " + standardAccount);
+      if (standardAccount.toLowerCase() === result.deviceInfo.results[0]?.userAndLocation?.username?.toLowerCase()) {
+        console.log("Admin is looking at their own device");
+        adminIsEnrollingUser = true;
+      } else {
+        console.log("Admin is NOT looking at their own device");
+      }
+    } else {
+      console.log("Requester account is NOT an admin");
+    }
+
+    //Show action buttons IF ...
+    let showAdminItems = false
+    const hasGlobalAccess = result.requesterInfo.accessGlobal === "true";
+    const hasSiteAccessViaRoom = result.requesterInfo.accessSite?.includes(
+        result.deviceInfo.results[0].userAndLocation.room
+    );
+    const assetSiteObject = result.deviceInfo.results[0].general.extensionAttributes?.find(
+        obj => obj.name === "ASSET - Site"
+    ); //This finds the extension attribute, and returns the object with the "name" of "ASSET - Site", for use in the next const
+    const hasSiteAccessViaAssetSite = 
+        result.requesterInfo.accessSite !== "" &&  //Checks to make sure accessSite isn't empty
+        assetSiteObject?.value[0] && //Checks to make sure the device doesn't have an empty ASSET - Site
+        result.requesterInfo.accessSite?.includes(assetSiteObject?.value[0]); //Checks to see if the ASSET - Site is in the requester's site access
+
+    if (hasGlobalAccess || hasSiteAccessViaRoom || hasSiteAccessViaAssetSite || adminIsEnrollingUser) {
+      showAdminItems = true;
+      console.log("Showing Action Buttons");
+      let actionContents = "<button onclick=\"displayMobileDeviceClearPasscodeDialog('"+result.deviceInfo.results[0].mobileDeviceId+"','"+result.deviceInfo.results[0].hardware.serialNumber+"')\">Clear Passcode</button>";
+
+      if (result.requesterInfo.accessEC == "true") {
+        actionContents += "<br><button onclick=\"displaySoftwareUpdateDialog('"+result.deviceInfo.results[0].mobileDeviceId+"','"+result.deviceInfo.results[0].hardware.serialNumber+"','MOBILE_DEVICE','DOWNLOAD_INSTALL')\">Download & Install Latest</button>";
+      }
+
+      populateCellStringHTML('mobileDevice.actions', actionContents);
+    } else {
+      console.log("Hiding Action Buttons");
+      if (!result.requesterInfo.activeAdminUser.includes("-")) {
+        console.log("Standard Account");
+        populateCellStringHTML('mobileDevice.actions', '<span class="note">Standard accounts do not have access to actions.<br>Use an admin account to access actions.</span>');
+      } else {
+        populateCellStringHTML('mobileDevice.actions', '<span class="note">This admin account does not have permission to access actions on this device.</span>');
+      }      
+    }
+
+
+    //console.log("Mobile Device Group Name");
+    //console.log(mobileDeviceGroupNameMap);
+    let groupContentsIS = "<table style='margin-top: 1px;'>";
+    let groupContentsISNOT = "<table style='margin-top: 1px;'>";
+    for (let [viewableId, viewableName] of Object.entries(mobileDeviceGroupNameMap)) {
+      console.log("Group:"+viewableId+" Name:"+viewableName);
+      foundGroup = result.deviceGroups.find(obj => { return obj.id == viewableId });
+      if (foundGroup) {
+        groupContentsIS += "<tr><td>"+viewableName+"</td>";
+        if (showAdminItems) {
+          groupContentsIS += "<td><button onclick=\"displayMobileDeviceGroupDialog('"+result.deviceInfo.results[0].mobileDeviceId+"','"+result.deviceInfo.results[0].hardware.serialNumber+"','"+viewableId+"','"+viewableName+"',false)\">Remove from Group</button></td>";
+        }
+        console.log("Device is a member of group "+viewableName)
+      } else {
+        groupContentsISNOT += "<tr><td>"+viewableName+"</td>";
+        if (showAdminItems) {
+          groupContentsISNOT += "<td><button onclick=\"displayMobileDeviceGroupDialog('"+result.deviceInfo.results[0].mobileDeviceId+"','"+result.deviceInfo.results[0].hardware.serialNumber+"','"+viewableId+"','"+viewableName+"',true)\">Add to Group</button></td>";
+        }
+        console.log("Device is NOT a member of group "+viewableName)
+      }
+      console.log(foundGroup);
+    }
+    populateCellStringHTML('mobileDevice.groupsIS', groupContentsIS);
+    populateCellStringHTML('mobileDevice.groupsISNOT', groupContentsISNOT);
+    
+
+
+    document.getElementById('mobileDeviceResult').style.display = "block";
+    updateLogHistory(result.logHistory);
+    //updateEnrollingUserResult(result.deviceInfo.results[0]);
+    //updateAdminUserResult(result.requesterInfo);
+    //updateDetails(result.deviceInfo.results[0]);
+  }
+
+  function updateComputerResult(result) {
+    console.log(result);
+    enableGetInfoForm();
+    if (result.deviceInfo.totalCount == 0){
+      document.getElementById('resultStatus').textContent = "Zero results found";
+      updateStatusUser(result.requesterInfo);
+      return null;
+    }
+    document.getElementById('resultStatus').innerHTML = "Found "+result.deviceInfo.totalCount+" device(s).  Showing First Result.";
+    updateStatusUser(result.requesterInfo);
+
+    populateCellId('computer.id', result.deviceInfo.results[0].id);
+    populateCellString('computer.general.assetTag', result.deviceInfo.results[0].general.assetTag);
+    populateCellString('computer.hardware.serialNumber', result.deviceInfo.results[0].hardware.serialNumber);
+    populateCellString('computer.general.name', result.deviceInfo.results[0].general.name);
+    populateCellString('computer.hardware.model', result.deviceInfo.results[0].hardware.model);
+    populateCellString('computer.operatingSystem.version', result.deviceInfo.results[0].operatingSystem.version);
+    populateCellString('computer.general.reportDate', (new Date(result.deviceInfo.results[0].general.reportDate)).toLocaleString());
+    populateCellString('computer.general.lastContactTime', (new Date(result.deviceInfo.results[0].general.lastContactTime)).toLocaleString());
+    populateCellString('computer.userAndLocation.username', result.deviceInfo.results[0].userAndLocation.username);
+    populateCellString('computer.userAndLocation.phone', result.deviceInfo.results[0].userAndLocation.phone);
+    populateCellString('computer.userAndLocation.realname', result.deviceInfo.results[0].userAndLocation.realname);
+    populateCellString('computer.userAndLocation.room', result.deviceInfo.results[0].userAndLocation.room);
+    populateCellString('computer.userAndLocation.position', result.deviceInfo.results[0].userAndLocation.position);
+    populateCellString('computer.general.lastEnrolledDate', (new Date(result.deviceInfo.results[0].general.lastEnrolledDate)).toLocaleString());
+    populateCellString('computer.general.remoteManagement.managed', result.deviceInfo.results[0].general.remoteManagement.managed);
+    populateCellString('computer.general.supervised', result.deviceInfo.results[0].general.supervised);
+    populateCellString('computer.general.declarativeDeviceManagementEnabled', result.deviceInfo.results[0].general.declarativeDeviceManagementEnabled);
+    populateCellString('computer.general.lastIpAddress', result.deviceInfo.results[0].general.lastIpAddress);
+    populateCellString('computer.general.lastReportedIp', result.deviceInfo.results[0].general.lastReportedIp);
+    populateCellString('computer.general.mdmProfileExpiration', (new Date(result.deviceInfo.results[0].general.mdmProfileExpiration)).toLocaleString());
+    populateCellString('computer.hardware.macAddress', result.deviceInfo.results[0].hardware.macAddress);
+    populateCellString('computer.security.bootstrapTokenEscrowedStatus', result.deviceInfo.results[0].security.bootstrapTokenEscrowedStatus);
+    ///Check to see if there is a disks array before calculating
+    if (result.deviceInfo.results[0].storage.disks.length > 0) {
+      var usedSpace = ((result.deviceInfo.results[0].storage.disks[0].sizeMegabytes-result.deviceInfo.results[0].storage.bootDriveAvailableSpaceMegabytes)/result.deviceInfo.results[0].storage.disks[0].sizeMegabytes)*100;
+      populateCellString('computer.storage.usedSpace', Math.round(usedSpace)+"%");
+    }    
+    //Check to see if there is a boot partition encryption details before calculating
+    if (typeof result.deviceInfo.results[0].diskEncryption.bootPartitionEncryptionDetails != "undefined") {
+      populateCellString('computer.diskEncryption.bootPartitionEncryptionDetails', result.deviceInfo.results[0].diskEncryption.bootPartitionEncryptionDetails.partitionFileVault2State+' ('+result.deviceInfo.results[0].diskEncryption.bootPartitionEncryptionDetails.partitionFileVault2Percent+'%)');
+    }
+    populateCellString('computer.diskEncryption.individualRecoveryKeyValidityStatus', result.deviceInfo.results[0].diskEncryption.individualRecoveryKeyValidityStatus);
+    if (result.deviceSoftwareUpdates.totalCount > 0) {
+      populateCellString('computer.softwareUpdate.status', result.deviceSoftwareUpdates.results[result.deviceSoftwareUpdates.totalCount-1].status);
+      populateCellString('computer.softwareUpdate.productKey', result.deviceSoftwareUpdates.results[result.deviceSoftwareUpdates.totalCount-1].productKey);
+      populateCellString('computer.softwareUpdate.updated', (new Date(result.deviceSoftwareUpdates.results[result.deviceSoftwareUpdates.totalCount-1].updated)).toLocaleString());
+    }
+
+    var localUserString = "";
+    result.deviceInfo.results[0].localUserAccounts.forEach(item => {
+      localUserString += item.username + "<br>";
+    });
+    populateCellStringHTML('computer.localuseraccounts', localUserString.slice(0, -4));
+
+    ///How to find a specific element of an array using Find or Filter
+    //https://stackoverflow.com/questions/13964155/get-javascript-object-from-array-of-objects-by-value-of-property
+    //https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/filter
+    /*
+    var extensionAttributeItem = result.deviceInfo.results[0].extensionAttributes.find(obj => {
+      return obj.name === "Jamf Connect - Login Screen Enabled";
+    });
+    populateCellString('computer.extensionAttributes.jamfConnectLoginScreenEnabled', extensionAttributeItem.values[0]);
+    */
+    populateCellString('computer.extensionAttributes.jamfConnectLoginScreenEnabled', (result.deviceInfo.results[0].extensionAttributes.find(obj => { return obj.name === "Jamf Connect - Login Screen Enabled"})).values[0]);
+    populateCellString('computer.extensionAttributes.jamfConnectDisplayName', (result.deviceInfo.results[0].extensionAttributes.find(obj => { return obj.name === "Jamf Connect - DisplayName"})).values[0]);
+    populateCellString('computer.extensionAttributes.lightspeedAgentCheck', (result.deviceInfo.results[0].extensionAttributes.find(obj => { return obj.name === "Lightspeed - Agent Check"})).values[0]);
+    populateCellString('computer.extensionAttributes.lightspeedFilterVersion', (result.deviceInfo.results[0].extensionAttributes.find(obj => { return obj.name === "Lightspeed - Filter Version"})).values[0]);
+    populateCellString('computer.general.extensionAttributes.assetSite', result.deviceInfo.results[0].general.extensionAttributes?.find(obj => { return obj.name === "ASSET - Site"})?.values[0]);
+
+    ///check to see if the device belongs to the requester
+    let adminIsEnrollingUser = false;
+    console.log(result.requesterInfo.activeAdminUser);
+    if (result.requesterInfo.activeAdminUser.includes("-")) {
+      console.log("Requester account IS an admin");
+      let splitUsername = result.requesterInfo.activeAdminUser.split("-");
+      let standardAccount = splitUsername[0] + "@fcps.edu";
+      console.log("Standard Username is " + standardAccount);
+      if (standardAccount.toLowerCase() === result.deviceInfo.results[0].userAndLocation?.username?.toLowerCase()) {
+        console.log("Admin is looking at their own computer");
+        adminIsEnrollingUser = true;
+      } else {
+        console.log("Admin is NOT looking at their own computer");
+      }
+    } else {
+      console.log("Requester account is NOT an admin");
+    }
+
+    //Show action buttons IF ...
+    const hasGlobalAccess = result.requesterInfo.accessGlobal === "true";
+    const hasSiteAccessViaRoom = result.requesterInfo.accessSite?.includes(
+        result.deviceInfo.results[0].userAndLocation.room
+    );
+    const assetSiteObject = result.deviceInfo.results[0].general.extensionAttributes?.find(
+        obj => obj.name === "ASSET - Site"
+    ); //This finds the extension attribute, and returns the object with the "name" of "ASSET - Site", for use in the next const
+    const hasSiteAccessViaAssetSite = 
+        result.requesterInfo.accessSite !== "" &&  //Checks to make sure accessSite isn't empty
+        assetSiteObject?.values[0] && //Checks to make sure the device doesn't have an empty ASSET - Site
+        result.requesterInfo.accessSite?.includes(assetSiteObject?.values[0]); //Checks to see if the ASSET - Site is in the requester's site access
+
+    if (hasGlobalAccess || hasSiteAccessViaRoom || hasSiteAccessViaAssetSite || adminIsEnrollingUser) {
+      console.log("Showing Action Buttons");
+      //Setup the Action Buttons
+      //Action - Link to the LAPS Dialog
+      actionContents = "";
+      actionContents += "<button onclick=\"displayLAPSDialog('"+result.deviceInfo.results[0].id+"','"+result.deviceInfo.results[0].hardware.serialNumber+"')\">Get LAPS Password</button>";
+      //Action - If the fileVault Key is VALID, Add a button to the Actions block
+      if (result.deviceInfo.results[0].diskEncryption.individualRecoveryKeyValidityStatus == "VALID") {
+        actionContents +=  "<br><button onclick=\"displayFileVaultDialog('"+result.deviceInfo.results[0].id+"','"+result.deviceInfo.results[0].hardware.serialNumber+"')\">Get Filevault Recovery Key</button>";
+      }
+      
+
+      if (result.requesterInfo.accessEC == "true") {
+        actionContents +=  "<br><button onclick=\"displayRedeployJAMFDialog('"+result.deviceInfo.results[0].id+"','"+result.deviceInfo.results[0].hardware.serialNumber+"')\">Redeploy JAMF Framework</button>";
+        actionContents += "<br><button onclick=\"displaySoftwareUpdateDialog('"+result.deviceInfo.results[0].id+"','"+result.deviceInfo.results[0].hardware.serialNumber+"','COMPUTER','DOWNLOAD_INSTALL')\">Download & Install Latest</button>";
+        actionContents += "<br><button onclick=\"displaySoftwareUpdateDialog('"+result.deviceInfo.results[0].id+"','"+result.deviceInfo.results[0].hardware.serialNumber+"','COMPUTER','DOWNLOAD_INSTALL_RESTART')\">Download & Install & RESTART Latest</button>";
+      }
+
+      populateCellStringHTML('computer.actions', actionContents);
+    } else {
+      console.log("Hiding Action Buttons");
+      if (!result.requesterInfo.activeAdminUser.includes("-")) {
+        console.log("Standard Account");
+        populateCellStringHTML('computer.actions', '<span class="note">Standard accounts do not have access to actions.<br>Use an admin account to access actions.</span>');
+      } else {
+        populateCellStringHTML('computer.actions', '<span class="note">This admin account does not have permission to access actions on this device.</span>');
+      }  
+    }
+
+    
+    document.getElementById('computerResult').style.display = "block";
+    updateLogHistory(result.logHistory);
+
+    //
+    //updateEnrollingUserResult(result.deviceInfo.results[0]);
+    //updateAdminUserResult(result.requesterInfo);
+    //updateDetails(result.deviceInfo.results[0]);
+  }
+
+  function updateLogHistory(logHistoryData) {
+    var tableContents = "";
+    logHistoryData.forEach(logEntry => {
+      tableContents = "<tr><td>"+logEntry[0]+"</td><td>"+logEntry[1]+"</td><td>"+logEntry[2]+"</td><td>"+logEntry[3]+"</td></tr>" + tableContents;
+    })
+    document.getElementById('logHistoryTableBody').innerHTML = tableContents;
+    document.getElementById('logHistory').style.display = "block";
+  }
+
+
+  function updateSiteMobileDeviceResult(result){
+    console.log("Function: updateSiteMobileDeviceResult");
+    console.log(result);
+    enableGetInfoForm();
+    if (result.deviceInfo.totalCount == 0){
+      document.getElementById('resultStatus').textContent = "Zero results found";
+      updateStatusUser(result.requesterInfo);
+      return null;
+    }
+    document.getElementById('resultStatus').innerHTML = "Found "+result.deviceInfo.totalCount+" device(s).  Displaying Report.";
+    updateStatusUser(result.requesterInfo);
+
+    //Update the siteData object to let users save the result as a CSV
+    siteData = [];
+    siteDataHeader = [];
+    siteDataHeader.push("JAMF ID");
+    siteDataHeader.push("AssetID");
+    siteDataHeader.push("Serial #");
+    siteDataHeader.push("Name");
+    siteDataHeader.push("Model");
+    siteDataHeader.push("osVersion");
+    siteDataHeader.push("Last Inventory Date");
+    siteDataHeader.push("ASSET - Site");
+    siteDataHeader.push("Enrolling Username");
+    siteDataHeader.push("Enrolling Name");
+    siteDataHeader.push("Enrolling Room");
+    siteDataHeader.push("Enrolling Position");
+    siteDataHeader.push("Enrollment Date");
+    siteDataHeader.push("Is Managed");
+    siteDataHeader.push("Is Supervised");
+    siteDataHeader.push("Is DDM Enabled");
+    siteDataHeader.push("IP Address");
+    siteDataHeader.push("MDM Profile Expiration Date");
+    siteDataHeader.push("WiFi MAC Address");
+    siteDataHeader.push("Used Space %");
+    siteDataHeader.push("Battery Level");
+    siteDataHeader.push("Passcode Compliant?");
+    siteDataHeader.push("Data Protected?");
+    siteDataHeader.push("Jailbreak Detected?");
+    siteDataHeader.push("Lost Mode Enabled");
+    siteData.push(siteDataHeader);
+
+    //Populate the data of the siteData Array ...
+    result.deviceInfo.results.forEach(item => {
+      let siteDataRow = [];
+      siteDataRow.push(item.mobileDeviceId);
+      siteDataRow.push(item.general.assetTag);
+      siteDataRow.push(item.hardware.serialNumber);
+      siteDataRow.push(item.general.displayName);
+      siteDataRow.push(item.hardware.model);
+      siteDataRow.push(item.general.osVersion);
+      siteDataRow.push(getCSVFormattedDate(item.general.lastInventoryUpdateDate));
+      if (typeof item.general.extensionAttributes != "undefined") {
+        siteDataRow.push((item.general.extensionAttributes.find(obj => { return obj.name === "ASSET - Site"})).value[0]);
+      } else {
+        siteDataRow.push("");
+      }
+      siteDataRow.push(item.userAndLocation.username);
+      siteDataRow.push(item.userAndLocation.realName);
+      siteDataRow.push(item.userAndLocation.room);
+      siteDataRow.push(item.userAndLocation.position);
+      siteDataRow.push(getCSVFormattedDate(item.general.lastEnrolledDate));
+      siteDataRow.push(item.general.managed);
+      siteDataRow.push(item.general.supervised);
+      siteDataRow.push(item.general.declarativeDeviceManagementEnabled);
+      siteDataRow.push(item.general.ipAddress);
+      siteDataRow.push(getCSVFormattedDate(item.general.mdmProfileExpirationDate));
+      siteDataRow.push(item.hardware.wifiMacAddress);
+      siteDataRow.push(item.hardware.usedSpacePercentage);
+      siteDataRow.push(item.hardware.batteryLevel);
+      siteDataRow.push(item.security.passcodeCompliant);
+      siteDataRow.push(item.security.dataProtected);
+      siteDataRow.push(item.security.jailBreakDetected);
+      siteDataRow.push(item.security.lostModeEnabled);
+      siteData.push(siteDataRow);
+    });
+
+
+
+    // Find a <table> element with id="myTable":
+    var table = document.getElementById("multipleMobileDevicesResultTable");
+    table.innerHTML = '<tbody id="multipleMobileDevicesResultTableBody"></tbody>';
+
+    
+    //Populate the data of the table first ...
+    result.deviceInfo.results.forEach(item => {
+      let deviceRow = table.insertRow();
+      createRecordCellId(deviceRow, item.mobileDeviceId, 'mobileDevice');
+      createRecordCell(deviceRow, item.general.assetTag);
+      createRecordCell(deviceRow, "<a onclick=\"setAndCheckMobileDeviceStatus('"+item.hardware.serialNumber+"')\">"+item.hardware.serialNumber+"</a>",'siteResultLink');
+      createRecordCell(deviceRow, item.general.displayName);
+      createRecordCell(deviceRow, item.hardware.model);
+      createRecordCell(deviceRow, item.general.osVersion);
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.lastInventoryUpdateDate));
+      if (typeof item.general.extensionAttributes != "undefined") {
+        createRecordCell(deviceRow, (item.general.extensionAttributes.find(obj => { return obj.name === "ASSET - Site"})).value[0]);
+      } else {
+        createRecordCell(deviceRow, "");
+      }
+      createRecordCell(deviceRow, item.userAndLocation.username);
+      createRecordCell(deviceRow, item.userAndLocation.realName);
+      createRecordCell(deviceRow, item.userAndLocation.room);
+      createRecordCell(deviceRow, item.userAndLocation.position);
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.lastEnrolledDate));
+      createRecordCell(deviceRow, item.general.managed);
+      createRecordCell(deviceRow, item.general.supervised);
+      createRecordCell(deviceRow, item.general.declarativeDeviceManagementEnabled);
+      createRecordCell(deviceRow, item.general.ipAddress);
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.mdmProfileExpirationDate));
+      createRecordCell(deviceRow, item.hardware.wifiMacAddress);
+      createRecordCell(deviceRow, item.hardware.usedSpacePercentage);
+      createRecordCell(deviceRow, item.hardware.batteryLevel);
+      createRecordCell(deviceRow, item.security.passcodeCompliant);
+      createRecordCell(deviceRow, item.security.dataProtected);
+      createRecordCell(deviceRow, item.security.jailBreakDetected);
+      createRecordCell(deviceRow, item.security.lostModeEnabled);
+    });
+
+    ////Now, create the Header
+    // Create an empty <thead> element and add it to the table:
+    var header = table.createTHead();
+    // Create an empty <tr> element and add it to the first position of <thead>:
+    var headerRow = header.insertRow(0);    
+    createHeaderCell(headerRow, "JAMF ID");
+    createHeaderCell(headerRow, "AssetID");
+    createHeaderCell(headerRow, "Serial #");
+    createHeaderCell(headerRow, "Name");
+    createHeaderCell(headerRow, "Model");
+    createHeaderCell(headerRow, "osVersion");
+    createHeaderCell(headerRow, "Last Inventory Date");
+    createHeaderCell(headerRow, "ASSET - Site");
+    createHeaderCell(headerRow, "Enrolling Username");
+    createHeaderCell(headerRow, "Enrolling Name");
+    createHeaderCell(headerRow, "Enrolling Room");
+    createHeaderCell(headerRow, "Enrolling Position");
+    createHeaderCell(headerRow, "Enrollment Date");
+    createHeaderCell(headerRow, "Is Managed");
+    createHeaderCell(headerRow, "Is Supervised");
+    createHeaderCell(headerRow, "Is DDM Enabled");
+    createHeaderCell(headerRow, "IP Address");
+    createHeaderCell(headerRow, "MDM Profile Expiration Date");
+    createHeaderCell(headerRow, "WiFi MAC Address");
+    createHeaderCell(headerRow, "Used Space %");
+    createHeaderCell(headerRow, "Battery Level");
+    createHeaderCell(headerRow, "Passcode Compliant?");
+    createHeaderCell(headerRow, "Data Protected?");
+    createHeaderCell(headerRow, "Jailbreak Detected?");
+    createHeaderCell(headerRow, "Lost Mode Enabled");
+
+    //Show the table
+    document.getElementById('multipleMobileDevicesResult').style.display = "block";
+
+  }
+
+  function updateSiteComputerResult(result){
+    console.log("Function: updateSiteComputerResult");
+    console.log(result);
+    enableGetInfoForm();
+    if (result.deviceInfo.totalCount == 0){
+      document.getElementById('resultStatus').textContent = "Zero results found";
+      updateStatusUser(result.requesterInfo);
+      return null;
+    }
+    document.getElementById('resultStatus').innerHTML = "Found "+result.deviceInfo.totalCount+" device(s).  Displaying Report.";
+    updateStatusUser(result.requesterInfo);
+
+    //Update the siteData object to let users save the result as a CSV
+    siteData = [];
+    siteDataHeader = [];
+    siteDataHeader.push("JAMF ID");
+    siteDataHeader.push("AssetID");
+    siteDataHeader.push("Serial #");
+    siteDataHeader.push("Name");
+    siteDataHeader.push("Model");
+    siteDataHeader.push("osVersion");
+    siteDataHeader.push("Report Date");
+    siteDataHeader.push("Last Contact Time");
+    siteDataHeader.push("ASSET - Site");
+    siteDataHeader.push("Enrolling Username");
+    siteDataHeader.push("Enrolling Name");
+    siteDataHeader.push("Enrolling Room");
+    siteDataHeader.push("Enrolling Position");
+    siteDataHeader.push("Enrollment Date");
+    siteDataHeader.push("Is Managed");
+    siteDataHeader.push("Is Supervised");
+    siteDataHeader.push("Is DDM Enabled");
+    siteDataHeader.push("Last IP Address");
+    siteDataHeader.push("Last Reported IP Address");
+    siteDataHeader.push("MDM Profile Expiration Date");
+    siteDataHeader.push("MAC Address");
+    siteDataHeader.push("Bootstrap Token Escrowed");
+    siteData.push(siteDataHeader);
+
+    //Populate the data of the siteData Array ...
+    result.deviceInfo.results.forEach(item => {
+      let siteDataRow = [];
+      siteDataRow.push(item.id);
+      siteDataRow.push(item.general.assetTag);
+      siteDataRow.push(item.hardware.serialNumber);
+      siteDataRow.push(item.general.name);
+      siteDataRow.push(item.hardware.model);
+      siteDataRow.push(item.operatingSystem.version);
+      siteDataRow.push(getCSVFormattedDate(item.general.reportDate));
+      siteDataRow.push(getCSVFormattedDate(item.general.lastContactTime));
+      if (typeof item.general.extensionAttributes != "undefined") {
+        const itemAssetSite = (item.general.extensionAttributes.find(obj => { return obj.name === "ASSET - Site"})).values[0];
+        if (typeof itemAssetSite != "undefined") {
+          siteDataRow.push(itemAssetSite);
+        } else {
+          siteDataRow.push("");
+        }
+      } else {
+        siteDataRow.push("");
+      }
+      siteDataRow.push(item.userAndLocation.username);
+      siteDataRow.push(item.userAndLocation.realname);
+      siteDataRow.push(item.userAndLocation.room);
+      siteDataRow.push(item.userAndLocation.position);
+      siteDataRow.push(getCSVFormattedDate(item.general.lastEnrolledDate));
+      siteDataRow.push(item.general.remoteManagement.managed);
+      siteDataRow.push(item.general.supervised);
+      siteDataRow.push(item.general.declarativeDeviceManagementEnabled);
+      siteDataRow.push(item.general.lastIpAddress);
+      siteDataRow.push(item.general.lastReportedIp);
+      siteDataRow.push(getCSVFormattedDate(item.general.mdmProfileExpiration));
+      siteDataRow.push(item.hardware.macAddress);
+      siteDataRow.push(item.security.bootstrapTokenEscrowedStatus);
+      
+      siteData.push(siteDataRow);
+    });
+
+    // Find a <table> element with id="myTable":
+    var table = document.getElementById("multipleComputersResultTable");
+    table.innerHTML = '<tbody id="multipleComputersResultTableBody"></tbody>';
+
+    //Populate the data of the table first ...
+    result.deviceInfo.results.forEach(item => {
+      let deviceRow = table.insertRow();
+      createRecordCellId(deviceRow, item.id, 'computer');
+      createRecordCell(deviceRow, item.general.assetTag);
+      createRecordCell(deviceRow, "<a onclick=\"setAndCheckComputerStatus('"+item.hardware.serialNumber+"')\">"+item.hardware.serialNumber+"</a>", 'siteResultLink');
+      createRecordCell(deviceRow, item.general.name);
+      createRecordCell(deviceRow, item.hardware.model);
+      createRecordCell(deviceRow, item.operatingSystem.version);
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.reportDate));
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.lastContactTime));
+      if (typeof item.general.extensionAttributes != "undefined") {
+        const itemAssetSite = (item.general.extensionAttributes.find(obj => { return obj.name === "ASSET - Site"})).values[0];
+        if (typeof itemAssetSite != "undefined") {
+          createRecordCell(deviceRow, itemAssetSite);
+        } else {
+          createRecordCell(deviceRow, "");
+        }
+      } else {
+        createRecordCell(deviceRow, "");
+      }
+      createRecordCell(deviceRow, item.userAndLocation.username);
+      createRecordCell(deviceRow, item.userAndLocation.realname);
+      createRecordCell(deviceRow, item.userAndLocation.room);
+      createRecordCell(deviceRow, item.userAndLocation.position);
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.lastEnrolledDate));
+      createRecordCell(deviceRow, item.general.remoteManagement.managed);
+      createRecordCell(deviceRow, item.general.supervised);
+      createRecordCell(deviceRow, item.general.declarativeDeviceManagementEnabled);
+      createRecordCell(deviceRow, item.general.lastIpAddress);
+      createRecordCell(deviceRow, item.general.lastReportedIp);
+      createRecordCell(deviceRow, getCSVFormattedDate(item.general.mdmProfileExpiration));
+      createRecordCell(deviceRow, item.hardware.macAddress);
+      createRecordCell(deviceRow, item.security.bootstrapTokenEscrowedStatus);
+    });
+
+    ////Now, create the Header
+    // Create an empty <thead> element and add it to the table:
+    var header = table.createTHead();
+    // Create an empty <tr> element and add it to the first position of <thead>:
+    var headerRow = header.insertRow(0);    
+    createHeaderCell(headerRow, "JAMF ID");
+    createHeaderCell(headerRow, "AssetID");
+    createHeaderCell(headerRow, "Serial #");
+    createHeaderCell(headerRow, "Name");
+    createHeaderCell(headerRow, "Model");
+    createHeaderCell(headerRow, "osVersion");
+    createHeaderCell(headerRow, "Report Date");
+    createHeaderCell(headerRow, "Last Contact Time");
+    createHeaderCell(headerRow, "ASSET - Site");
+    createHeaderCell(headerRow, "Enrolling Username");
+    createHeaderCell(headerRow, "Enrolling Name");
+    createHeaderCell(headerRow, "Enrolling Room");
+    createHeaderCell(headerRow, "Enrolling Position");
+    createHeaderCell(headerRow, "Enrollment Date");
+    createHeaderCell(headerRow, "Is Managed");
+    createHeaderCell(headerRow, "Is Supervised");
+    createHeaderCell(headerRow, "Is DDM Enabled");
+    createHeaderCell(headerRow, "Last IP Address");
+    createHeaderCell(headerRow, "Last Reported IP Address");
+    createHeaderCell(headerRow, "MDM Profile Expiration Date");
+    createHeaderCell(headerRow, "MAC Address");
+    createHeaderCell(headerRow, "Bootstrap Token Escrowed");
+
+    //Show the table
+    document.getElementById('multipleComputersResult').style.display = "block";
+  }
+
+
+  function createHeaderCell(inputRow, inputString){
+    // Insert a new cell (<td>) at the first position of the "new" <tr> element:
+    var cell = inputRow.insertCell();
+    // Add some bold text in the new cell:
+    cell.innerHTML = inputString;
+  }
+
+  function createRecordCell(inputRow, inputString, inputClass){
+    // Insert a new cell (<td>) at the first position of the "new" <tr> element:
+    var cell = inputRow.insertCell();
+    // Add some bold text in the new cell:
+    cell.innerHTML = inputString;
+    cell.className = inputClass;
+  }
+
+  function createRecordCellId(inputRow, inputString, inputDeviceType){
+    if (accessEC) {
+      switch(inputDeviceType){
+        case 'mobileDevice':
+          createRecordCell(inputRow, '<a href="'+JAMF_PRO_URL+'/mobileDevices.html?id='+inputString+'" target="_blank">'+inputString+'</a>');
+          break;
+        case 'computer':
+          createRecordCell(inputRow, '<a href="'+JAMF_PRO_URL+'/computers.html?id='+inputString+'" target="_blank">'+inputString+'</a>');
+          break;
+      }  
+    } else {
+      createRecordCell(inputRow, inputString);
+    }
+  }
+
+  function createDownloadCSVButton(inputTableID) {
+    return '<button type="button" onclick="tableToCSV(\''+inputTableID+'\')">download CSV</button>';
+  }
+
+  function updateDetails(inputDevice){
+    //Works for Single Level Items
+    console.log("Entering Details");
+    let table = document.getElementById('resultDetailsMain').getElementsByTagName('tbody')[0];
+    Object.keys(inputDevice).forEach(key => {
+      if (typeof inputDevice[key] !== 'object') {
+        console.log("Details: "+key);
+        let row = table.insertRow();
+        let cell1 = row.insertCell();
+        let cell2 = row.insertCell();
+        cell1.innerText = key;
+        cell2.innerText = inputDevice[key];
+      }
+    });
+    document.getElementById('resultDetails').style.display = "block";
+
+    ///Now do it again for the Objects
+    Object.keys(inputDevice).forEach(key => {
+      if (typeof inputDevice[key] === 'object') {
+        updateDetailsAddTable(key, inputDevice[key]);
+      }
+    });
+
+  }
+
+  function updateDetailsAddTable(inputTitle, inputObject) {
+    console.log("New Table - "+inputTitle);
+    let div = document.getElementById('resultDetails');
+    div.innerHTML += '<table id="resultDetails.'+inputTitle+'"><thead><tr><td colspan="2">Details - '+inputTitle+'</td></tr></thead><tbody></tbody></table>';
+    
+    let newTable = document.getElementById('resultDetails.'+inputTitle).getElementsByTagName('tbody')[0];
+    newTable.innerHTML = '';
+    Object.keys(inputObject).forEach(key => {
+      //if (typeof inputObject[key] !== 'object') {
+        let row = newTable.insertRow();
+        let cell1 = row.insertCell();
+        let cell2 = row.insertCell();
+        cell1.innerText = key;
+        cell2.innerText = inputObject[key];
+      //} else {
+      //  console.log("Found Object");
+      //  updateDetailsAddTable(key, inputObject[key]);
+      //}
+    });
+    
+  }
+
+  function wrapChars(text) {
+    let result = "";
+
+    for (let char of text) {
+      let className = "";
+
+      if (/[a-z]/.test(char)) {
+        className = "passwordLowercase";
+      } else if (/[A-Z]/.test(char)) {
+        className = "passwordUppercase";
+      } else if (/[0-9]/.test(char)) {
+        className = "passwordNumber";
+      } else {
+        className = "passwordSpecial";
+      }
+
+      result += `<span class="${className}">${char}</span>`;
+    }
+
+    return result;
+  }
+
+  /****
+   * 
+   * FILEVAULT
+   * 
+   * */
+  function displayFileVaultDialog(inputId, inputSerial) {
+    document.getElementById('computerFileVaultDialogSerialValue').innerHTML = inputSerial;
+    document.getElementById('computerFileVaultDialogConfirm').innerHTML = "<p>Are you sure you need to view the FileVault Recovery Key?</p><button class=\"dialogButtonNo\" id=\"computerFileVaultDialogButtonNo\" onclick=\"document.getElementById('computerFileVaultDialog').close();\">No - Close this Dialog</button><button class=\"dialogButtonYes\" id=\"computerFileVaultDialogButtonYes\" onclick=\"getFileVaultKey('"+inputId+"');\">Yes - Show me the Recovery Key</button>";
+
+    document.getElementById('computerFileVaultDialogConfirm').style.display = "block";
+    document.getElementById('computerFileVaultDialogResult').style.display = "none";
+    document.getElementById('computerFileVaultDialog').showModal();
+  }
+
+  function getFileVaultKey(inputId) {
+    document.getElementById('computerFileVaultDialogConfirm').style.display = "none";
+    document.getElementById('computerFileVaultDialogResult').innerHTML = "<p id='computerFileVaultDialogStatus'>Retrieving the Key...</p><p id='computerFileVaultDialogKey' class='password'>Please Wait...</p><div id='computerFileVaultDisplayCopy' style='display: none;'><button id='computerFileVaultDisplayCopyButton' onclick=\"copyTextToClipboard('computerFileVaultDialogKey', 'computerFileVaultDisplayCopyResult')\">Copy Key to Clipboard</button>&nbsp;<span id='computerFileVaultDisplayCopyResult'></span><div>";
+    document.getElementById('computerFileVaultDialogResult').style.display = "block";
+    google.script.run.withSuccessHandler(returnFileVaultKey).withFailureHandler(returnFileVaultKeyFailure).apiGetFileVaultKey(inputId);
+  }
+
+  function returnFileVaultKey(inputResult) {
+    console.log(inputResult);
+    document.getElementById('computerFileVaultDialogStatus').innerHTML = "Key Found!";
+    document.getElementById('computerFileVaultDialogKey').innerHTML = wrapChars(inputResult.personalRecoveryKey);
+    document.getElementById('computerFileVaultDisplayCopy').style.display = "block";
+  }
+
+  function returnFileVaultKeyFailure(inputResult) {
+    console.log(inputResult);
+    document.getElementById('computerFileVaultDialogStatus').innerHTML = "Error Retrieving Key...";
+    document.getElementById('computerFileVaultDialogKey').textContent = inputResult;
+  }
+
+  /****
+   * 
+   * LAPS
+   * 
+   * */
+  function displayLAPSDialog(inputId, inputSerial) {
+    document.getElementById('computerLAPSDialogSerialValue').innerHTML = inputSerial;
+    document.getElementById('computerLAPSDialogConfirm').innerHTML = "<p>Are you sure you need to view the LAPS Password?</p><p>The password will rotate after 3 hours</p><button class=\"dialogButtonNo\" id=\"computerLAPSDialogButtonNo\" onclick=\"document.getElementById('computerLAPSDialog').close();\">No - Close this Dialog</button><button class=\"dialogButtonYes\" id=\"computerLAPSDialogButtonYes\" onclick=\"getLAPSPassword('"+inputId+"');\">Yes - Show me the Password</button>";
+
+    document.getElementById('computerLAPSDialogConfirm').style.display = "block";
+    document.getElementById('computerLAPSDialogResult').style.display = "none";
+    document.getElementById('computerLAPSDialog').showModal();
+  }
+
+  function getLAPSPassword(inputId) {
+    document.getElementById('computerLAPSDialogConfirm').style.display = "none";
+    document.getElementById('computerLAPSDialogResult').innerHTML = "<p id='computerLAPSDialogStatus'>Retrieving the Password...</p><p id='computerLAPSDialogKey' class='password'>Please Wait...</p><div id='computerLAPSDisplayCopy' style='display: none;'><button id='computerLAPSDisplayCopyButton' onclick=\"copyTextToClipboard('computerLAPSDialogKey', 'computerLAPSDisplayCopyResult')\">Copy Key to Clipboard</button>&nbsp;<span id='computerLAPSDisplayCopyResult'></span><div>";
+    document.getElementById('computerLAPSDialogResult').style.display = "block";
+    google.script.run.withSuccessHandler(returnLAPSPassword).withFailureHandler(returnLAPSPasswordFailure).apiGetLAPSPassword(inputId);
+  }
+
+  function returnLAPSPassword(inputResult) {
+    console.log(inputResult);
+    document.getElementById('computerLAPSDialogStatus').innerHTML = "Password Found!";
+    document.getElementById('computerLAPSDialogKey').innerHTML = wrapChars(inputResult.password);
+    document.getElementById('computerLAPSDisplayCopy').style.display = "block";
+  }
+
+  function returnLAPSPasswordFailure(inputResult) {
+    console.log(inputResult);
+    document.getElementById('computerLAPSDialogStatus').innerHTML = "Error finding password...";
+    document.getElementById('computerLAPSDialogKey').textContent = inputResult;
+  }
+
+
+  /****
+   * 
+   * Redeploy JAMF Management Framework
+   * 
+   * */
+  function displayRedeployJAMFDialog(inputId, inputSerial) {
+    document.getElementById('computerRedeployJAMFDialogSerialValue').innerHTML = inputSerial;
+    document.getElementById('computerRedeployJAMFDialogConfirm').innerHTML = "<p>Are you sure you need redeploy the JAMF Framework?</p><button class=\"dialogButtonNo\" id=\"computerRedeployJAMFDialogButtonNo\" onclick=\"document.getElementById('computerRedeployJAMFDialog').close();\">No - Close this Dialog</button><button class=\"dialogButtonYes\" id=\"computerRedeployJAMFDialogButtonYes\" onclick=\"redeployJAMF('"+inputId+"');\">Yes - Redeploy the JAMF Framework</button>";
+
+    document.getElementById('computerRedeployJAMFDialogConfirm').style.display = "block";
+    document.getElementById('computerRedeployJAMFDialogResult').style.display = "none";
+    document.getElementById('computerRedeployJAMFDialog').showModal();
+  }
+
+  function redeployJAMF(inputId) {
+    document.getElementById('computerRedeployJAMFDialogConfirm').style.display = "none";
+    document.getElementById('computerRedeployJAMFDialogResult').innerHTML = "<p id='computerRedeployJAMFDialogStatus'>Sending the command...</p><p id='computerRedeployJAMFDialogKey'>Please Wait...</p>";
+    document.getElementById('computerRedeployJAMFDialogResult').style.display = "block";
+    google.script.run.withSuccessHandler(returnRedeployJAMF).withFailureHandler(returnRedeployJAMFFailure).apiRedeployJAMF(inputId);
+  }
+
+  function returnRedeployJAMF(inputResult) {
+    console.log(inputResult);
+    document.getElementById('computerRedeployJAMFDialogStatus').innerHTML = "Command Sent!";
+    document.getElementById('computerRedeployJAMFDialogKey').textContent = inputResult.deviceId;
+    document.getElementById('computerRedeployJAMFDisplayCopy').style.display = "block";
+  }
+
+  function returnRedeployJAMFFailure(inputResult) {
+    console.log(inputResult);
+    document.getElementById('computerRedeployJAMFDialogStatus').innerHTML = "Error sending command... ";
+    document.getElementById('computerRedeployJAMFDialogKey').textContent = inputResult;
+  }
+
+
+  /****
+   * 
+   * Software Update
+   * 
+   * */
+  function displaySoftwareUpdateDialog(inputId, inputSerial, inputType, inputCommand) {
+    document.getElementById('softwareUpdateDialogSerialValue').innerHTML = inputSerial;
+    document.getElementById('softwareUpdateDialogConfirm').innerHTML = "<p>Are you sure want to send the "+inputCommand+" command?</p><button class=\"dialogButtonNo\" id=\"softwareUpdateDialogButtonNo\" onclick=\"document.getElementById('softwareUpdateDialog').close();\">No - Close this Dialog</button><button class=\"dialogButtonYes\" id=\"softwareUpdateDialogButtonYes\" onclick=\"softwareUpdate('"+inputId+"','"+inputType+"','"+inputCommand+"');\">Yes - Send the command</button>";
+
+    document.getElementById('softwareUpdateDialogConfirm').style.display = "block";
+    document.getElementById('softwareUpdateDialogResult').style.display = "none";
+    document.getElementById('softwareUpdateDialog').showModal();
+  }
+
+  function softwareUpdate(inputId, inputType, inputCommand) {
+    document.getElementById('softwareUpdateDialogConfirm').style.display = "none";
+    document.getElementById('softwareUpdateDialogResult').innerHTML = "<p id='softwareUpdateDialogStatus'>Sending the "+inputCommand+" command...</p><p id='softwareUpdateDialogKey'>Please Wait...</p>";
+    document.getElementById('softwareUpdateDialogResult').style.display = "block";
+    google.script.run.withSuccessHandler(returnSoftwareUpdate).withFailureHandler(returnSoftwareUpdateFailure).apiSoftwareUpdate(inputId, inputType, inputCommand);
+  }
+
+  function returnSoftwareUpdate(inputResult) {
+    console.log(inputResult);
+    document.getElementById('softwareUpdateDialogStatus').innerHTML = "Command Sent!";
+    document.getElementById('softwareUpdateDialogKey').textContent = inputResult;
+  }
+
+  function returnSoftwareUpdateFailure(inputResult) {
+    console.log(inputResult);
+    document.getElementById('softwareUpdateDialogStatus').innerHTML = "Error sending command... ";
+    document.getElementById('softwareUpdateDialogKey').textContent = inputResult;
+  }
+
+  
+  /****
+   * 
+   * CLEAR PASSCODE
+   * 
+   * */
+  function displayMobileDeviceClearPasscodeDialog(inputId, inputSerial) {
+    document.getElementById('mobileDeviceClearPasscodeDialogSerialValue').innerHTML = inputSerial;
+    document.getElementById('mobileDeviceClearPasscodeDialogConfirm').innerHTML = "<p>Are you sure you want to clear the passcode?</p><button class=\"dialogButtonNo\" id=\"mobileDeviceClearPasscodeDialogButtonNo\" onclick=\"document.getElementById('mobileDeviceClearPasscodeDialog').close();\">No - Close this Dialog</button><button class=\"dialogButtonYes\" id=\"mobileDeviceClearPasscodeDialogButtonYes\" onclick=\"clearPasscode('"+inputId+"');\">Yes - Clear the Passcode</button>";
+
+    document.getElementById('mobileDeviceClearPasscodeDialogConfirm').style.display = "block";
+    document.getElementById('mobileDeviceClearPasscodeDialogResult').style.display = "none";
+    document.getElementById('mobileDeviceClearPasscodeDialog').showModal();
+  }
+
+  function clearPasscode(inputId) {
+    document.getElementById('mobileDeviceClearPasscodeDialogConfirm').style.display = "none";
+    document.getElementById('mobileDeviceClearPasscodeDialogResult').innerHTML = "<p id='mobileDeviceClearPasscodeDialogStatus'>Clearing the passcode...</p><p id='mobileDeviceClearPasscodeDialogKey'>Please Wait...</p>";
+    document.getElementById('mobileDeviceClearPasscodeDialogResult').style.display = "block";
+    google.script.run.withSuccessHandler(returnClearPasscode).withFailureHandler(returnClearPasscodeFailure).apiClearPasscode(inputId);
+  }
+
+  function returnClearPasscode(inputResult) {
+    console.log(inputResult);
+    document.getElementById('mobileDeviceClearPasscodeDialogStatus').innerHTML = "Passcode Cleared!";
+    document.getElementById('mobileDeviceClearPasscodeDialogKey').textContent = "(Response Code: "+inputResult+")";
+  }
+
+  function returnClearPasscodeFailure(inputResult) {
+    console.log(inputResult);
+    document.getElementById('mobileDeviceClearPasscodeDialogStatus').innerHTML = "Error Clearing Passcode...";
+    document.getElementById('mobileDeviceClearPasscodeDialogKey').textContent = inputResult;
+  }
+
+  
+  /****
+   * 
+   * Mobile Device Group Membership
+   * 
+   * */
+  function displayMobileDeviceGroupDialog(inputId, inputSerial, inputGroup, inputGroupName, inputCommand) {
+    document.getElementById('mobileDeviceGroupDialogSerialValue').innerHTML = inputSerial;
+    document.getElementById('mobileDeviceGroupDialogGroupValue').innerHTML = inputGroupName;
+    document.getElementById('mobileDeviceGroupDialogActionValue').innerHTML = (inputCommand) ? "Add to Group" : "Remove from Group";
+    document.getElementById('mobileDeviceGroupDialogConfirm').innerHTML = "<p>Are you sure you update the group membership?</p><button class=\"dialogButtonNo\" id=\"mobileDeviceGroupDialogButtonNo\" onclick=\"document.getElementById('mobileDeviceGroupDialog').close();\">No - Close this Dialog</button><button class=\"dialogButtonYes\" id=\"mobileDeviceGroupDialogButtonYes\" onclick=\"updateMobileDeviceGroup('"+inputId+"','"+inputGroup+"','"+inputCommand+"');\">Yes - Update the Group</button>";
+
+    document.getElementById('mobileDeviceGroupDialogConfirm').style.display = "block";
+    document.getElementById('mobileDeviceGroupDialogResult').style.display = "none";
+    document.getElementById('mobileDeviceGroupDialog').showModal();
+  }
+
+  function updateMobileDeviceGroup(inputId, inputGroup, inputCommand) {
+    document.getElementById('mobileDeviceGroupDialogConfirm').style.display = "none";
+    document.getElementById('mobileDeviceGroupDialogResult').innerHTML = "<p id='mobileDeviceGroupDialogStatus'>Updating the group membership...</p><p id='mobileDeviceGroupDialogKey'>Please Wait...</p>";
+    document.getElementById('mobileDeviceGroupDialogResult').style.display = "block";
+    google.script.run.withSuccessHandler(returnGroup).withFailureHandler(returnGroupFailure).apiUpdateMobileDeviceGroup(inputId, inputGroup, inputCommand);
+  }
+
+  function returnGroup(inputResult) {
+    console.log(inputResult);
+    document.getElementById('mobileDeviceGroupDialogStatus').innerHTML = "Group Membership Updated!<br>Check Status again to update the Mobile Device Summary";
+    document.getElementById('mobileDeviceGroupDialogKey').textContent = "(Response Code: "+inputResult+")";
+  }
+
+  function returnGroupFailure(inputResult) {
+    console.log(inputResult);
+    document.getElementById('mobileDeviceGroupDialogStatus').innerHTML = "Error Updating Group Membership...";
+    document.getElementById('mobileDeviceGroupDialogKey').textContent = inputResult;
+  }
+
+
+/*
+  function updateDetailsMultiple(result){
+    ///This works for an array of data ... not for 1 result.
+    console.log("Entering Mobile Device JSON");
+
+    let table = document.getElementById('jsonTest').getElementsByTagName('tbody')[0];
+    table.innerHTML = '';
+    data = [result];
+    console.log("Data Is:");
+    console.log(data);
+    data.forEach(item => {
+      let row = table.insertRow();
+      Object.keys(item).forEach(key => {
+        let cell = row.insertCell();
+        console.log("Item Is:");
+        console.log(item);
+        cell.innerText = item[key];
+      });
+    });
+
+  }
+*/
+
+  /*
+  function updateEnrollingUserResult(inputDevice) {
+    document.getElementById('enrollingUserResult.username').textContent = inputDevice.userAndLocation.username;
+    document.getElementById('enrollingUserResult.room').textContent = inputDevice.userAndLocation.room;
+    document.getElementById('enrollingUserResult.position').textContent = inputDevice.userAndLocation.position;
+    document.getElementById('enrollingUserResult').style.display = "block";
+  }
+  */
+  /*
+  function updateAdminUserResult(inputRequester) {
+    document.getElementById('activeAdminUser').textContent = inputRequester.activeAdminUser;
+    document.getElementById('groupRequired').textContent = inputRequester.groupRequired;
+    document.getElementById('groupMembership').textContent = inputRequester.groupMembership;
+    document.getElementById('adminUserResult').style.display = "block";
+  }
+  */
+
+  function disableGetInfoForm() {
+    document.getElementById('getInfoLoading').style.display = 'inline-block';
+    const getInfo = document.getElementById('getInfo');
+    const inputs = getInfo.getElementsByTagName('input');
+    const selects = getInfo.getElementsByTagName('select');
+    for (let i = 0; i < inputs.length; i++) {
+      inputs[i].disabled = true;
+    }
+    for (let i = 0; i < selects.length; i++) {
+      selects[i].disabled = true;
+    }
+
+    //document.getElementById('mobileDeviceSerialNumber').disabled = true;
+    //document.getElementById('computerSerialNumber').disabled = true;
+    //document.getElementById('siteName').disabled = true;
+  }
+
+  function enableGetInfoForm() {
+    document.getElementById('getInfoLoading').style.display = 'none';
+    
+    const getInfo = document.getElementById('getInfo');
+    const inputs = getInfo.getElementsByTagName('input');
+    const selects = getInfo.getElementsByTagName('select');
+
+    for (let i = 0; i < inputs.length; i++) {
+      inputs[i].disabled = false;
+    }
+    for (let i = 0; i < selects.length; i++) {
+      selects[i].disabled = false;
+    }
+
+    //document.getElementById('mobileDeviceSerialNumber').disabled = false;
+    //document.getElementById('computerSerialNumber').disabled = false;
+    //document.getElementById('siteName').disabled = false;
+  }
+
+  
+
+  function resetMobileDeviceResult() {
+    document.getElementById('mobileDeviceResult').style.display = "none";
+    //Clear our the mobileDevice Table Results
+    emptyColumn('mobileDeviceResultTable', 1);
+    resetLogHistory();
+    resetResult();
+  }
+
+  function resetComputerResult() {
+    document.getElementById('computerResult').style.display = "none";
+    //Clear our the mobileDevice Table Results
+    emptyColumn('computerResultTable', 1);
+    resetLogHistory();
+    resetResult();
+  }
+
+  function resetLogHistory() {
+    document.getElementById('logHistory').style.display = "none";
+    document.getElementById('logHistoryTableBody').innerHTML = "";
+  }
+
+  function resetSiteResult() {
+    resetMobileDeviceResult();
+    resetComputerResult();
+    document.getElementById('multipleMobileDevicesResult').style.display = "none";
+    document.getElementById('multipleMobileDevicesResultTable').innerHTML = "";
+    document.getElementById('multipleComputersResult').style.display = "none";
+    document.getElementById('multipleComputersResultTable').innerHTML = "";
+    resetResult();
+  }
+
+  function resetResult() {
+    document.getElementById('resultStatus').textContent = "";
+    document.getElementById('resultUser').textContent = "";
+
+    //document.getElementById('resultDetails').style.display = "none";
+    //document.getElementById('resultDetails').innerHTML = '<table id="resultDetailsMain"><thead><tr><td colspan="2">Details</td></tr></thead><tbody></tbody></table>';
+    //document.getElementById('adminUserResult').style.display = "none";
+
+  }
+
+  
+  
+  ///clears out all cells in a column
+  function emptyColumn(tableId, columnIndex) {
+    const table = document.getElementById(tableId);
+    const rows = table.getElementsByTagName('tr');
+
+    for (let i = 0; i < rows.length; i++) {
+      const cells = rows[i].getElementsByTagName('td');
+      if (cells[columnIndex]) {
+        cells[columnIndex].innerHTML = '';
+      }
+    }
+    /*
+    Explanation:
+    Function Definition: The emptyColumn function takes two arguments: tableId (the ID of the table) and columnIndex (the index of the column to empty, starting from 0).
+    Get Table and Rows: The function gets a reference to the table element using its ID, then gets all the rows within the table.
+    Iterate Through Rows: The function iterates through each row in the table.
+    Get Cells: For each row, it gets all the cells (<td> elements) within that row.
+    Check and Clear Cell: If a cell exists at the specified columnIndex, its content (innerHTML) is set to an empty string, effectively clearing the cell.
+    */
+  }
+
+  function copyTextToClipboard(inputSourceId, inputResultId) {
+  console.log(inputSourceId);
+  console.log(inputResultId);
+  // Get the text to copy
+  var copyText = document.getElementById(inputSourceId).textContent;
+  console.log(copyText);
+   // Copy the text inside the text field
+  navigator.clipboard.writeText(copyText);
+  // Change the value of the button
+  document.getElementById(inputResultId).textContent = "Key Copied!";
+}
+</script>

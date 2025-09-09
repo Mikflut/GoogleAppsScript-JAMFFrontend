@@ -1,0 +1,287 @@
+<style>
+
+:root {
+  /* This tells the browser the page supports light and dark modes,
+     allowing it to adjust UI elements like scrollbars automatically. */
+  color-scheme: light dark;
+
+  /*
+   * LIGHT THEME VARIABLES
+   * Change these values to customize the light theme.
+  */
+  --bg-primary: #ffffff;
+  --bg-secondary: #f9fafb;
+  --bg-inverted: #111111;
+  --bg-header-1: #cccccc;
+  --bg-header-2: #dddddd;
+  --bg-header-status: #eeeeee;
+
+  --text-primary: #111111;
+  --text-secondary: #636363;
+  --text-inverted: #FFFFFF;
+  --text-link: #FFFFFF;
+  --text-link-standard: #0000ee;
+
+  --table-header-bg: #54585d;
+  --table-border: #dddfe1;
+
+  /* Syntax Highlighting Colors (kept consistent across themes for clarity) */
+  --password-lower: #33AAAA;
+  --password-upper: #2277DD;
+  --password-number: #8877DD;
+  --password-special: #DD3388;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    /*
+     * DARK THEME VARIABLES
+     * These override the light theme variables when dark mode is active.
+    */
+    --bg-primary: #111111;
+    --bg-secondary: #2a2a2a;
+    --bg-inverted: #eeeeee;
+    --bg-header-1: #444444;
+    --bg-header-2: #333333;
+    --bg-header-status: #222222;
+
+    --text-primary: #eeeeee;
+    --text-secondary: #bbbbbb;
+    --text-inverted: #111111;
+    --text-link: #80bfff; /* A lighter blue for better visibility on dark bg */
+    --text-link-standard: #80bfff;
+
+    --table-header-bg: #757575;
+    --table-border: #424242;
+  }
+}
+
+body {
+  margin: 0px;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+/*In order to get the header to NOT horizontally scroll, we make sure that ecTooslContent is the full width of the content...
+//Then set the header position to Sticky, left, and width 100vw (viewwidth)
+*/
+.ectoolsContent {
+  width: max-content;
+  min-width: 900px;
+  margin-top: 0px;
+}
+
+#header, #footer {
+  position: sticky;
+  left: 0;
+  width: 100vw;
+  min-width: 900px;
+  margin: 0;
+  padding: 0;
+}
+
+#footer div {
+  min-width: 880px;
+  margin-top: 10px;
+  margin-bottom: 40px;
+  padding: 10px;
+  background-color: var(--bg-inverted); //background-color: #111111;
+  color: var(--text-inverted); //color: #FFFFFF;
+}
+
+#footer a{
+  color: var(--text-inverted); //color: #FFFFFF;
+}
+
+.headerText {
+  padding-top: 7px;
+}
+
+.headerTitle {
+  //width: 100vw;
+  min-width: 880px;
+  margin-top: 10px;
+  margin-bottom: 10px;
+  //border-radius: 10px;
+  padding: 10px;
+  height: 50px;
+  background-color: var(--bg-inverted); //background-color: #111111;
+  color: var(--text-inverted); //color: #FFFFFF;
+}
+
+
+
+#getInfo {
+
+}
+
+#getInfo>div {
+  //border-radius: 10px;
+  padding: 10px;
+	//border: 1px solid #54585d;
+  //padding-bottom: 20px;
+}
+
+.getInfoType {
+  font-weight: bold;
+}
+#getInfoMobileDevice {
+  background-color: var(--bg-header-1); //background-color: #cccccc;
+}
+#getInfoComputer {
+  background-color: var(--bg-header-2); //background-color: #dddddd;
+}
+
+#getInfoSite {
+  background-color: var(--bg-header-1); //background-color: #cccccc;
+}
+
+#getInfoStatus {
+  margin-top: 10px;
+  background-color: var(--bg-header-status); //background-color: #eeeeee;
+  font-family: "Inconsolata", monospace;
+}
+#getInfoStatus span {
+  margin-right: 10px;
+}
+
+#getInfoLoading {
+  display: none;
+}
+
+#getInfo h2 {
+  margin-top: 0px;
+}
+
+.codeText {
+  font-family: "Inconsolata", monospace;
+  font-size: 1em;
+}
+
+/*
+#getInfo::after{
+  content: "";
+  clear: both;
+  display: table;
+}
+*/
+
+#resultUser {
+  font-size: 0.7em;
+  font-style: italic;
+}
+
+td {
+  vertical-align: top;
+}
+.singleDevice table {
+	margin-top: 10px;
+  border-collapse: collapse;
+  //margin-bottom: 20px;
+}
+.singleDevice table button {
+  //float: right;
+}
+.singleDevice table td {
+	padding: 5px 10px 5px 10px;
+}
+.singleDevice table thead td {
+	background-color: var(--table-header-bg); //background-color: #54585d;
+	color: var(--text-inverted); //color: #FFFFFF;
+	font-weight: bold;
+	font-size: 1.2em;
+	border: 1px solid var(--table-header-bg); //#54585d
+}
+.singleDevice table tbody td {
+	color: var(--text-secondary); //color: #636363;
+	border: 1px solid var(--table-border); //#dddfe1
+}
+.singleDevice table tbody tr {
+	background-color: var(--bg-secondary); //background-color: #f9fafb;
+}
+.singleDevice table tbody tr:nth-child(odd) {
+	background-color: var(--bg-primary); //background-color: #ffffff;
+}
+
+.singleDevice .note {
+  font-style: italic;
+  font-size: 0.7em;
+}
+
+#logHistory {
+  font-size: 0.7em;
+}
+
+.multipleDevices {
+  font-size: 0.7em;
+  //overflow-x: scroll;
+  //overflow-y: scroll;
+}
+.multipleDevices td {
+  white-space: nowrap;
+}
+
+.siteResultLink a{
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+dialog {
+  min-width: 500px;
+}
+
+.password {
+  font-family: "Inconsolata", monospace;
+  font-size: 1.2em;
+}
+
+.passwordLowercase {
+  color: var(--password-lower); //#33AAAA;
+}
+.passwordUppercase {
+  color: var(--password-upper); //#2277DD;
+}
+.passwordNumber {
+  color: var(--password-number); //#8877DD;
+}
+.passwordSpecial {
+  color: var(--password-special); //#DD3388;
+}
+
+.dialogButtonClose {
+  float: right;
+}
+.dialogButtonNo{
+  float: left;
+}
+.dialogButtonYes {
+  float: right;
+}
+
+.footerInfo table {
+  margin-top: 10px;
+	border-collapse: collapse;
+  font-size: 0.7em;
+}
+.footerInfo table td {
+	padding: 5px 10px 5px 10px;
+}
+.footerInfo table thead td {
+	background-color: var(--table-header-bg); //background-color: #54585d;
+	color: var(--text-inverted); //color: #FFFFFF;
+	font-weight: bold;
+	font-size: 1.2em;
+	border: 1px solid var(--table-header-bg); //#54585d;
+}
+.footerInfo table tbody td {
+	color: var(--text-secondary); //color: #636363;
+	border: 1px solid var(--table-border); //#dddfe1
+}
+.footerInfo table tbody tr {
+	background-color: var(--bg-secondary); //#f9fafb;
+}
+.footerInfo table tbody tr:nth-child(odd) {
+	background-color: var(--bg-primary); //#ffffff;
+}
+</style>
